@@ -1,0 +1,28 @@
+{
+  "id": "./",
+  "name": "شطرنج کلاسیک",
+  "short_name": "شطرنج",
+  "description": "بازی شطرنج کلاسیک چوبی با هوش مصنوعی",
+  "lang": "fa",
+  "dir": "rtl",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#21140d",
+  "theme_color": "#4c2c19",
+  "icons": [
+    {
+      "src": "./icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}

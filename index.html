@@ -1,0 +1,808 @@
+
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#4c2c19">
+<meta name="description" content="بازی شطرنج کلاسیک چوبی با هوش مصنوعی">
+<link rel="manifest" href="./manifest.json">
+<link rel="icon" href="./icons/icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="./icons/icon-192.png">
+<title>شطرنج کلاسیک</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/chess.js/0.10.3/chess.min.js"></script>
+
+<style>
+* {
+  box-sizing: border-box;
+}
+
+html, body {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  max-width: 100%;
+  min-height: 100%;
+  overflow-x: hidden;
+}
+
+body {
+  background: radial-gradient(circle, #795536, #21140d);
+  color: #f8e6c6;
+  font-family: Tahoma, Arial, sans-serif;
+  display: flex;
+  justify-content: center;
+  padding: 8px;
+}
+
+.app {
+  width: 100%;
+  max-width: 480px;
+  min-width: 0;
+  margin: 0 auto;
+}
+
+header {
+  text-align: center;
+  margin-bottom: 12px;
+}
+
+h1 {
+  margin: 6px;
+  font-size: 25px;
+  color: #f5d49c;
+}
+
+.subtitle {
+  color: #d8b98e;
+  font-size: 12px;
+}
+
+.panel {
+  background: linear-gradient(145deg, #4c2c19, #2c190f);
+  border: 2px solid #a77a45;
+  border-radius: 14px;
+  padding: 10px;
+  box-shadow: 0 6px 20px #0008;
+  margin-bottom: 10px;
+  min-width: 0;
+}
+
+.info {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 5px;
+}
+
+.status {
+  font-size: 12px;
+  color: #ffdfaa;
+}
+
+.clock {
+  background: #1b100b;
+  border: 1px solid #9a7041;
+  border-radius: 7px;
+  padding: 6px 8px;
+  font-size: 17px;
+  font-weight: bold;
+  direction: ltr;
+  text-align: center;
+}
+
+.clock.active {
+  color: #fff1b5;
+  border-color: #e4bd70;
+}
+
+.board-frame {
+  width: 100%;
+  max-width: 100%;
+  padding: 5px;
+  overflow: hidden;
+  border: 5px solid #6d401f;
+  border-radius: 10px;
+  background: linear-gradient(135deg, #bd8950, #70421e, #b47b40);
+  box-shadow: inset 0 0 8px #2b160a, 0 8px 18px #0008;
+}
+
+.board {
+  display: grid;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  width: 100%;
+  max-width: 100%;
+  aspect-ratio: 1 / 1;
+  border: 2px solid #3c2413;
+}
+
+.square {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  min-height: 0;
+  aspect-ratio: 1;
+  font-size: clamp(20px, 9vw, 38px);
+  cursor: pointer;
+  user-select: none;
+}
+
+.light {
+  background: #efd9b1;
+}
+
+.dark {
+  background: #96613a;
+}
+
+.square.selected {
+  background: #e8c34e !important;
+}
+
+.square.last {
+  box-shadow: inset 0 0 0 3px #d5aa4c;
+}
+
+.square.hint::after {
+  content: "";
+  width: 23%;
+  height: 23%;
+  border-radius: 50%;
+  background: #42331d88;
+  position: absolute;
+}
+
+.square.capture::after {
+  content: "";
+  position: absolute;
+  width: 85%;
+  height: 85%;
+  border: 3px solid #9b342e;
+  border-radius: 50%;
+}
+
+.white-piece {
+  color: #fff9e9;
+  text-shadow: 1px 2px 2px #4c3928;
+}
+
+.black-piece {
+  color: #251b15;
+  text-shadow: 1px 1px 1px #e6c99c;
+}
+
+.controls {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+button, select {
+  min-width: 0;
+  border: 1px solid #c3975c;
+  border-radius: 8px;
+  background: linear-gradient(#98663a, #68401f);
+  color: #fff0d3;
+  padding: 10px 5px;
+  font-size: 12px;
+  font-family: inherit;
+  cursor: pointer;
+}
+
+button:active {
+  transform: scale(.97);
+}
+
+button:disabled {
+  opacity: .4;
+  cursor: not-allowed;
+}
+
+select {
+  width: 100%;
+  background: #442916;
+}
+
+.settings {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.setting label {
+  display: block;
+  font-size: 11px;
+  margin-bottom: 6px;
+  color: #e5c69a;
+}
+
+.history {
+  max-height: 100px;
+  overflow-y: auto;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  direction: ltr;
+  font-size: 11px;
+}
+
+.move {
+  background: #20140d;
+  border-radius: 5px;
+  padding: 5px 7px;
+  color: #f4d6a5;
+}
+
+.footer {
+  text-align: center;
+  color: #c5a27a;
+  font-size: 11px;
+  margin: 12px;
+}
+
+@media (max-width: 350px) {
+  h1 {
+    font-size: 21px;
+  }
+
+  .clock {
+    font-size: 14px;
+    padding: 5px;
+  }
+
+  .status {
+    font-size: 10px;
+  }
+
+  .square {
+    font-size: 24px;
+  }
+}
+</style>
+</head>
+
+<body>
+<div class="app">
+
+<header>
+  <h1>♛ شطرنج کلاسیک ♛</h1>
+  <div class="subtitle">Classic Wooden Chess</div>
+</header>
+
+<div class="panel">
+  <div class="info">
+    <div>
+      <div style="font-size:11px;color:#c9a477">وضعیت بازی</div>
+      <div class="status" id="status">نوبت شماست</div>
+    </div>
+
+    <div>
+      <div style="font-size:10px;text-align:center">زمان شما</div>
+      <div class="clock active" id="whiteClock">10:00</div>
+    </div>
+
+    <div>
+      <div style="font-size:10px;text-align:center">زمان هوش مصنوعی</div>
+      <div class="clock" id="blackClock">10:00</div>
+    </div>
+  </div>
+</div>
+
+<div class="board-frame">
+  <div class="board" id="board"></div>
+</div>
+
+<div class="panel" style="margin-top:10px">
+  <div class="settings">
+    <div class="setting">
+      <label>قدرت هوش مصنوعی</label>
+      <select id="difficulty">
+        <option value="1">آسان</option>
+        <option value="2" selected>متوسط</option>
+        <option value="3">سخت</option>
+      </select>
+    </div>
+
+    <div class="setting">
+      <label>زمان بازی</label>
+      <select id="timeSelect">
+        <option value="300">۵ دقیقه</option>
+        <option value="600" selected>۱۰ دقیقه</option>
+        <option value="900">۱۵ دقیقه</option>
+        <option value="1800">۳۰ دقیقه</option>
+      </select>
+    </div>
+  </div>
+</div>
+
+<div class="panel controls">
+  <button onclick="newGame()">♟ بازی جدید</button>
+  <button onclick="undoMove()">↶ برگشت حرکت</button>
+  <button onclick="flipBoard()">⇅ چرخش صفحه</button>
+  <button onclick="showMoves()">نمایش حرکات</button>
+  <button id="installButton" hidden>⬇ نصب اپلیکیشن</button>
+</div>
+
+<div class="panel">
+  <div style="margin-bottom:8px;font-size:13px">📜 تاریخچه حرکات</div>
+  <div class="history" id="history">هنوز حرکتی انجام نشده</div>
+</div>
+
+<div class="footer">
+  طراحی چوبی کلاسیک | بازی با هوش مصنوعی
+</div>
+
+</div>
+
+<script>
+const game = new Chess();
+
+const board = document.getElementById("board");
+const statusEl = document.getElementById("status");
+const historyEl = document.getElementById("history");
+
+const symbols = {
+  wk:"♔", wq:"♕", wr:"♖", wb:"♗", wn:"♘", wp:"♙",
+  bk:"♚", bq:"♛", br:"♜", bb:"♝", bn:"♞", bp:"♟"
+};
+
+let selected = null;
+let possibleMoves = [];
+let lastMove = null;
+let flipped = false;
+let thinking = false;
+let started = false;
+
+let whiteTime = 600;
+let blackTime = 600;
+let timer = null;
+
+function drawBoard() {
+  board.innerHTML = "";
+
+  const files = flipped
+    ? ["h","g","f","e","d","c","b","a"]
+    : ["a","b","c","d","e","f","g","h"];
+
+  const ranks = flipped
+    ? [1,2,3,4,5,6,7,8]
+    : [8,7,6,5,4,3,2,1];
+
+  for (let r of ranks) {
+    for (let f of files) {
+      const sq = f + r;
+      const fileIndex = "abcdefgh".indexOf(f);
+      const rankIndex = Number(r);
+
+      const el = document.createElement("div");
+
+      el.className =
+        "square " +
+        ((fileIndex + rankIndex) % 2 === 0 ? "light" : "dark");
+
+      if (selected === sq) el.classList.add("selected");
+
+      if (
+        lastMove &&
+        (lastMove.from === sq || lastMove.to === sq)
+      ) el.classList.add("last");
+
+      const piece = game.get(sq);
+
+      if (piece) {
+        const key = piece.color + piece.type;
+        const span = document.createElement("span");
+
+        span.className =
+          piece.color === "w" ? "white-piece" : "black-piece";
+
+        span.textContent = symbols[key];
+        el.appendChild(span);
+      }
+
+      const move = possibleMoves.find(m => m.to === sq);
+
+      if (move) {
+        el.classList.add(move.captured ? "capture" : "hint");
+      }
+
+      el.addEventListener("click", () => clickSquare(sq));
+
+      board.appendChild(el);
+    }
+  }
+
+  updateHistory();
+  updateStatus();
+}
+
+function clickSquare(sq) {
+  if (thinking || game.game_over() || game.turn() !== "w") return;
+
+  const piece = game.get(sq);
+
+  if (selected) {
+    const move = possibleMoves.find(m => m.to === sq);
+
+    if (move) {
+      makeMove({
+        from: selected,
+        to: sq,
+        promotion: "q"
+      });
+
+      selected = null;
+      possibleMoves = [];
+
+      if (!game.game_over()) {
+        thinking = true;
+        statusEl.textContent = "هوش مصنوعی در حال فکر کردن...";
+
+        setTimeout(aiMove, 150);
+      }
+
+      drawBoard();
+      return;
+    }
+  }
+
+  if (piece && piece.color === "w") {
+    selected = sq;
+    possibleMoves = game.moves({
+      square: sq,
+      verbose: true
+    });
+  } else {
+    selected = null;
+    possibleMoves = [];
+  }
+
+  drawBoard();
+}
+
+function makeMove(move) {
+  const result = game.move(move);
+
+  if (result) {
+    lastMove = {
+      from: result.from,
+      to: result.to
+    };
+
+    started = true;
+    drawBoard();
+  }
+}
+
+const values = {
+  p:100,
+  n:320,
+  b:330,
+  r:500,
+  q:900,
+  k:20000
+};
+
+function evaluate() {
+  if (game.in_checkmate()) {
+    return game.turn() === "w" ? -100000 : 100000;
+  }
+
+  if (game.in_draw()) return 0;
+
+  let score = 0;
+  const state = game.board();
+
+  for (let r = 0; r < 8; r++) {
+    for (let c = 0; c < 8; c++) {
+      const p = state[r][c];
+
+      if (!p) continue;
+
+      let value = values[p.type];
+
+      if (p.type === "p") {
+        value += (p.color === "w" ? 6-r : r) * 5;
+      }
+
+      if (p.type === "n" || p.type === "b") {
+        value += (3.5-Math.abs(3.5-c))*4;
+      }
+
+      score += p.color === "w" ? value : -value;
+    }
+  }
+
+  return score;
+}
+
+function orderMoves(moves) {
+  return moves.sort((a,b) => {
+    const av = a.captured ? values[a.captured] : 0;
+    const bv = b.captured ? values[b.captured] : 0;
+    return bv-av;
+  });
+}
+
+function minimax(depth, alpha, beta, maximizing) {
+  if (depth === 0 || game.game_over()) return evaluate();
+
+  const moves = orderMoves(game.moves({verbose:true}));
+
+  if (maximizing) {
+    let best = -Infinity;
+
+    for (const move of moves) {
+      game.move(move);
+
+      best = Math.max(
+        best,
+        minimax(depth-1,alpha,beta,false)
+      );
+
+      game.undo();
+
+      alpha = Math.max(alpha,best);
+
+      if (beta <= alpha) break;
+    }
+
+    return best;
+
+  } else {
+    let best = Infinity;
+
+    for (const move of moves) {
+      game.move(move);
+
+      best = Math.min(
+        best,
+        minimax(depth-1,alpha,beta,true)
+      );
+
+      game.undo();
+
+      beta = Math.min(beta,best);
+
+      if (beta <= alpha) break;
+    }
+
+    return best;
+  }
+}
+
+function aiMove() {
+  if (game.game_over()) {
+    thinking = false;
+    updateStatus();
+    return;
+  }
+
+  const level = Number(
+    document.getElementById("difficulty").value
+  );
+
+  const depth = [1,2,3][level-1];
+
+  const moves = orderMoves(
+    game.moves({verbose:true})
+  );
+
+  let bestMove = null;
+  let bestScore = Infinity;
+  let alpha = -Infinity;
+  let beta = Infinity;
+
+  for (const move of moves) {
+    game.move(move);
+
+    const score = minimax(
+      depth-1,
+      alpha,
+      beta,
+      true
+    );
+
+    game.undo();
+
+    if (score < bestScore) {
+      bestScore = score;
+      bestMove = move;
+    }
+
+    beta = Math.min(beta,bestScore);
+  }
+
+  if (bestMove) makeMove(bestMove);
+
+  thinking = false;
+  updateStatus();
+}
+
+function updateStatus() {
+  if (game.in_checkmate()) {
+    statusEl.textContent =
+      game.turn() === "w"
+      ? "مات شدید! هوش مصنوعی برنده شد"
+      : "آفرین! شما برنده شدید!";
+
+  } else if (game.in_draw()) {
+    statusEl.textContent = "بازی مساوی شد!";
+
+  } else if (game.in_check()) {
+    statusEl.textContent = "کیش!";
+
+  } else {
+    statusEl.textContent =
+      game.turn() === "w"
+      ? "نوبت شماست (سفید)"
+      : "نوبت هوش مصنوعی (سیاه)";
+  }
+}
+
+function updateHistory() {
+  const history = game.history();
+
+  if (!history.length) {
+    historyEl.textContent = "هنوز حرکتی انجام نشده";
+    return;
+  }
+
+  historyEl.innerHTML = "";
+
+  for (let i = 0; i < history.length; i += 2) {
+    const span = document.createElement("span");
+
+    span.className = "move";
+
+    span.textContent =
+      (i/2+1) + ". " +
+      history[i] +
+      (history[i+1] ? "  " + history[i+1] : "");
+
+    historyEl.appendChild(span);
+  }
+
+  historyEl.scrollTop = historyEl.scrollHeight;
+}
+
+function undoMove() {
+  if (thinking) return;
+  if (!game.history().length) return;
+
+  game.undo();
+
+  if (game.turn() === "b") game.undo();
+
+  selected = null;
+  possibleMoves = [];
+  lastMove = null;
+
+  updateStatus();
+  drawBoard();
+}
+
+function newGame() {
+  game.reset();
+
+  selected = null;
+  possibleMoves = [];
+  lastMove = null;
+  thinking = false;
+  started = false;
+
+  whiteTime = Number(
+    document.getElementById("timeSelect").value
+  );
+
+  blackTime = whiteTime;
+
+  updateClocks();
+  drawBoard();
+}
+
+function flipBoard() {
+  flipped = !flipped;
+  drawBoard();
+}
+
+function showMoves() {
+  if (!selected) {
+    statusEl.textContent =
+      "ابتدا یکی از مهره‌های سفید را انتخاب کن.";
+    return;
+  }
+
+  drawBoard();
+}
+
+function updateClocks() {
+  document.getElementById("whiteClock").textContent =
+    formatTime(whiteTime);
+
+  document.getElementById("blackClock").textContent =
+    formatTime(blackTime);
+
+  document.getElementById("whiteClock").classList.toggle(
+    "active",game.turn() === "w"
+  );
+
+  document.getElementById("blackClock").classList.toggle(
+    "active",game.turn() === "b"
+  );
+}
+
+function formatTime(seconds) {
+  seconds = Math.max(0,seconds);
+
+  return (
+    Math.floor(seconds/60).toString().padStart(2,"0") +
+    ":" +
+    (seconds%60).toString().padStart(2,"0")
+  );
+}
+
+timer = setInterval(() => {
+  if (!started || game.game_over()) return;
+
+  if (game.turn() === "w") whiteTime--;
+  else blackTime--;
+
+  updateClocks();
+
+  if (whiteTime <= 0 || blackTime <= 0) {
+    started = false;
+    thinking = false;
+
+    statusEl.textContent =
+      whiteTime <= 0
+      ? "زمان شما تمام شد!"
+      : "زمان هوش مصنوعی تمام شد!";
+  }
+},1000);
+
+document.getElementById("timeSelect").addEventListener(
+  "change",
+  () => {
+    if (!started) newGame();
+  }
+);
+
+newGame();
+// ثبت Service Worker برای نصب و اجرای آفلاین پوسته برنامه
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("./sw.js").catch(err => {
+      console.warn("ثبت Service Worker ناموفق بود:", err);
+    });
+  });
+}
+
+// نمایش دکمه نصب در مرورگرهایی که نصب مستقیم را پشتیبانی می‌کنند
+let deferredInstallPrompt = null;
+const installButton = document.getElementById("installButton");
+
+window.addEventListener("beforeinstallprompt", (event) => {
+  event.preventDefault();
+  deferredInstallPrompt = event;
+  installButton.hidden = false;
+});
+
+installButton.addEventListener("click", async () => {
+  if (!deferredInstallPrompt) return;
+  deferredInstallPrompt.prompt();
+  await deferredInstallPrompt.userChoice;
+  deferredInstallPrompt = null;
+  installButton.hidden = true;
+});
+
+window.addEventListener("appinstalled", () => {
+  installButton.hidden = true;
+  deferredInstallPrompt = null;
+});
+
+</script>
+</body>
+</html>
